@@ -23,16 +23,25 @@ jobs:
           pip install -r requirements.txt
 
       - name: Convert logo.png to logo.ico (if exists)
+        shell: pwsh
         run: |
-          python -c "import os; from PIL import Image; p='assets/logo.png'; os.path.exists(p) and Image.open(p).save('assets/logo.ico', format='ICO', sizes=[(256,256),(128,128),(64,64),(32,32)])"
+          if (Test-Path "assets/logo.png") {
+            python -c "from PIL import Image; Image.open('assets/logo.png').save('assets/logo.ico', format='ICO', sizes=[(256,256),(128,128),(64,64),(32,32)])"
+          }
 
       - name: Build Standalone Pro EXE with PyInstaller
+        shell: pwsh
         run: |
+          $pyArgs = @("--noconfirm", "--onefile", "--windowed", "--name", "ShershaScreenRecorderPro")
           if (Test-Path "assets/logo.ico") {
-            pyinstaller --noconfirm --onefile --windowed --icon="assets/logo.ico" --add-data "assets;assets" --name "ShershaScreenRecorderPro" main.py
-          } else {
-            pyinstaller --noconfirm --onefile --windowed --add-data "assets;assets" --name "ShershaScreenRecorderPro" main.py
+            $pyArgs += "--icon=assets/logo.ico"
           }
+          if (Test-Path "assets") {
+            $pyArgs += "--add-data"
+            $pyArgs += "assets;assets"
+          }
+          $pyArgs += "main.py"
+          pyinstaller @pyArgs
 
       - name: Upload ShershaScreenRecorderPro.exe
         uses: actions/upload-artifact@v4
