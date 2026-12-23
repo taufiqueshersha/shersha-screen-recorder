@@ -1,4 +1,4 @@
-name: Build Shersha Screen Recorder EXE
+name: Build Shersha Screen Recorder Pro EXE
 
 on:
   push:
@@ -11,19 +11,31 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+
       - name: Setup Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      - name: Build Standalone EXE with PyInstaller
+
+      - name: Convert logo.png to logo.ico (if exists)
         run: |
-          pyinstaller --noconfirm --onefile --windowed --name "ShershaScreenRecorder" main.py
-      - name: Upload ShershaScreenRecorder.exe
+          python -c "import os; from PIL import Image; p='assets/logo.png'; os.path.exists(p) and Image.open(p).save('assets/logo.ico', format='ICO', sizes=[(256,256),(128,128),(64,64),(32,32)])"
+
+      - name: Build Standalone Pro EXE with PyInstaller
+        run: |
+          if (Test-Path "assets/logo.ico") {
+            pyinstaller --noconfirm --onefile --windowed --icon="assets/logo.ico" --add-data "assets;assets" --name "ShershaScreenRecorderPro" main.py
+          } else {
+            pyinstaller --noconfirm --onefile --windowed --add-data "assets;assets" --name "ShershaScreenRecorderPro" main.py
+          }
+
+      - name: Upload ShershaScreenRecorderPro.exe
         uses: actions/upload-artifact@v4
         with:
-          name: ShershaScreenRecorder-Windows-EXE
-          path: dist/ShershaScreenRecorder.exe
+          name: ShershaScreenRecorderPro-Windows-EXE
+          path: dist/ShershaScreenRecorderPro.exe
